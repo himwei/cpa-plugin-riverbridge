@@ -478,6 +478,14 @@ func (s *Service) managementModels() (any, error) {
 			if m.MaxOutputTokens > view.MaxOutputTokens {
 				view.MaxOutputTokens = m.MaxOutputTokens
 			}
+			if p, ok := lookupPrice(m.Upstream); ok {
+				if view.ContextLength == 0 && p.Context > 0 {
+					view.ContextLength = p.Context
+				}
+				if view.MaxOutputTokens == 0 && p.MaxOutput > 0 {
+					view.MaxOutputTokens = p.MaxOutput
+				}
+			}
 			view.Credentials = append(view.Credentials, c.ID)
 		}
 	}
@@ -511,6 +519,11 @@ func (s *Service) managementRefreshModels(body []byte) (any, error) {
 		return managementJSON(http.StatusNotFound, map[string]string{"error": "no matching credential"})
 	}
 
+	pricingCount, pricingErr := s.refreshPricing()
+	if pricingErr != nil {
+		s.log("warn", "", "", 0, 0, "refreshing public pricing failed: "+pricingErr.Error())
+	}
+
 	type result struct {
 		ID    string `json:"id"`
 		OK    bool   `json:"ok"`
@@ -538,7 +551,14 @@ func (s *Service) managementRefreshModels(body []byte) (any, error) {
 		results = append(results, result{ID: c.ID, OK: true, Count: len(models)})
 	}
 	s.refreshHostModels()
-	return managementJSON(http.StatusOK, map[string]any{"results": results})
+	resp := map[string]any{
+		"results":       results,
+		"pricing_count": pricingCount,
+	}
+	if pricingErr != nil {
+		resp["pricing_error"] = pricingErr.Error()
+	}
+	return managementJSON(http.StatusOK, resp)
 }
 
 func (s *Service) managementUsage() (any, error) {

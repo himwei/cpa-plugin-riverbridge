@@ -243,12 +243,16 @@ func (s *Service) modelRegistration() map[string]any {
 // catalogueModels lists every River model this build knows about.
 func catalogueModels() []DiscoveredModel {
 	order := []string{
+		"deepseek-ai/DeepSeek-V4.1-Flash-1214",
 		"deepseek-ai/DeepSeek-V4.1-Flash-1017",
 		"deepseek-ai/DeepSeek-V4.1-Flash",
+		"GLM-5.3",
 		"zai-org/GLM-5.3-Flash",
 		"nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4",
+		"moonshotai/Kimi-K3.1-Pro",
 		"moonshotai/Kimi-K3",
 		"Qwen/Qwen3.8-27B-FP8",
+		"Qwen/Qwen4-35B-A3B-FP8",
 	}
 	out := make([]DiscoveredModel, 0, len(order))
 	for _, upstream := range order {
@@ -286,7 +290,7 @@ func resolveUpstream(model string) (string, bool) {
 		return "", false
 	}
 	slug := strings.TrimPrefix(name, ModelPrefix)
-	for upstream := range riverPrices {
+	for _, upstream := range knownUpstreams() {
 		if strings.EqualFold(ModelID(upstream), ModelPrefix+slug) {
 			return upstream, true
 		}
